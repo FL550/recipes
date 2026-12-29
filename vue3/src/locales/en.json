@@ -46,6 +46,8 @@
   "All": "All",
   "AllRecipes": "All Recipes",
   "AllowedAiUrlHelp": "URLs must be allowed in Server AI_ALLOWED_URLS settings.",
+  "AlreadyInShopping": "{food} is already on your shopping list",
+  "AlreadyInShoppingQuestion": "Would you like to add another one?",
   "Amount": "Amount",
   "Any": "Any",
   "App": "App",

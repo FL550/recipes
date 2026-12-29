@@ -48,6 +48,8 @@
   "All": "Alle",
   "AllRecipes": "Alle Rezepte",
   "AllowedAiUrlHelp": "Urls müssen auf dem Server unter AI_ALLOWED_URLS freigegeben sein.",
+  "AlreadyInShopping": "{food} steht bereits auf der Einkaufsliste",
+  "AlreadyInShoppingQuestion": "Möchtest du es trotzdem noch einmal hinzufügen?",
   "Amount": "Menge",
   "Any": "Jedes",
   "App": "App",

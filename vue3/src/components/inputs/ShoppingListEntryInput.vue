@@ -36,6 +36,16 @@
             <span>{{ option.__CREATE__ ? option.name : foodOptionLabel(option, enteredText ?? '', units, n => $n(n)) }}</span>
         </template>
     </Multiselect>
+
+    <shopping-duplicate-dialog
+        v-if="pendingEntries.length > 0"
+        :key="pendingEntries[0].key"
+        :entry="pendingEntries[0].entry"
+        :existing-entries="pendingEntries[0].existingEntries"
+        :model-value="true"
+        @update:model-value="pendingEntries.shift()"
+        @add="saveEntry(pendingEntries.shift()!.entry)"
+    ></shopping-duplicate-dialog>
 </template>
 
 <script setup lang="ts">
@@ -48,6 +58,8 @@ import {ErrorMessageType, useMessageStore} from "@/stores/MessageStore";
 import Multiselect from "@vueform/multiselect";
 import {useUserPreferenceStore} from "@/stores/UserPreferenceStore";
 import {foodMatchesText, foodOptionLabel, resolveFoodInput, splitIngredientInput} from "@/utils/ingredient_input_utils";
+import {findOpenEntriesForFood} from "@/utils/shopping_utils";
+import ShoppingDuplicateDialog from "@/components/dialogs/ShoppingDuplicateDialog.vue";
 
 const props = defineProps({
     shoppingListRecipe: {type: {} as PropType<ShoppingListRecipe>, required: false},
@@ -67,8 +79,13 @@ let unitsRequest: Promise<void> | null = null
 
 const loading = ref(false)
 
+type PendingEntry = { key: number, entry: ShoppingListEntry, existingEntries: ShoppingListEntry[] }
+// entries whose food is already on the list, waiting for the user to confirm or cancel (one at a time)
+const pendingEntries = ref([] as PendingEntry[])
+let pendingEntryKey = 0
+
 /**
- * add new ingredient from ingredient text input
+ * add new ingredient from ingredient text input, asks for confirmation if the food is already on the shopping list
  */
 function addIngredient(amount: number, unit: Unit | null, food: Food|FoodSimple | null) {
     let sle = {
@@ -82,10 +99,25 @@ function addIngredient(amount: number, unit: Unit | null, food: Food|FoodSimple 
         sle.mealplanId = props.mealPlanId
     }
 
-    useShoppingStore().createObject(sle, true).finally(() => {
+    ingredientInput.value = ''
+
+    const existingEntries = findOpenEntriesForFood(useShoppingStore().entries.values(), food?.id)
+    if (existingEntries.length > 0) {
+        loading.value = false
+        pendingEntries.value.push({key: pendingEntryKey++, entry: sle, existingEntries: existingEntries})
+    } else {
+        saveEntry(sle)
+    }
+}
+
+/**
+ * save the given entry to the shopping list
+ */
+function saveEntry(entry: ShoppingListEntry) {
+    loading.value = true
+    useShoppingStore().createObject(entry, true).finally(() => {
         loading.value = false
     })
-    ingredientInput.value = ''
 
     ingredientInputIcon.value = 'fa-solid fa-check'
     setTimeout(() => {
