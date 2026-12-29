@@ -85,7 +85,8 @@ const pendingEntries = ref([] as PendingEntry[])
 let pendingEntryKey = 0
 
 /**
- * add new ingredient from ingredient text input, asks for confirmation if the food is already on the shopping list
+ * add new ingredient from ingredient text input
+ * asks for confirmation if the food is already on the shopping list
  */
 function addIngredient(amount: number, unit: Unit | null, food: Food|FoodSimple | null) {
     let sle = {
