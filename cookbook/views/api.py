@@ -1063,6 +1063,9 @@ class FoodInheritFieldViewSet(LoggingMixin, viewsets.ReadOnlyModelViewSet):
         return super().get_queryset()
 
 
+@extend_schema_view(list=extend_schema(parameters=[
+    OpenApiParameter(name='simple', description='if set only the id, name and plural name of each food are returned', type=str),
+]))
 class FoodViewSet(LoggingMixin, TreeMixin, DeleteRelationMixing):
     queryset = Food.objects
     model = Food

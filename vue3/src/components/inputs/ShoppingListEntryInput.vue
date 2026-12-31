@@ -24,7 +24,7 @@
         :search-filter="filterOption"
         valueProp="id"
         label="name"
-        :delay="300"
+        :delay="0"
         :searchable="true"
         :strict="false"
         :classes="{
@@ -51,13 +51,15 @@
 <script setup lang="ts">
 
 
-import {PropType, ref} from "vue";
+import {onMounted, PropType, ref} from "vue";
 import {ApiApi, Food, FoodSimple,  ShoppingListEntry, ShoppingListRecipe, Unit} from "@/openapi";
 import {useShoppingStore} from "@/stores/ShoppingStore";
+import {useFoodCacheStore} from "@/stores/FoodCacheStore";
 import {ErrorMessageType, useMessageStore} from "@/stores/MessageStore";
 import Multiselect from "@vueform/multiselect";
 import {useUserPreferenceStore} from "@/stores/UserPreferenceStore";
 import {foodMatchesText, foodOptionLabel, resolveFoodInput, splitIngredientInput} from "@/utils/ingredient_input_utils";
+import {searchFoods} from "@/utils/food_cache_utils";
 import {findOpenEntriesForFood} from "@/utils/shopping_utils";
 import ShoppingDuplicateDialog from "@/components/dialogs/ShoppingDuplicateDialog.vue";
 
@@ -72,8 +74,10 @@ const ingredientInputIcon = ref('fa-solid fa-plus')
 
 const ingredientModelInput = ref({} as Food)
 const searchText = ref('')
+// wait for the user to stop typing before searching on the server
+const SERVER_SEARCH_DELAY_MS = 300
 
-// known units, required to tell units and foods apart, loaded once an amount is entered
+// known units, required to tell units and foods apart
 const units = ref([] as Unit[])
 let unitsRequest: Promise<void> | null = null
 
@@ -83,6 +87,13 @@ type PendingEntry = { key: number, entry: ShoppingListEntry, existingEntries: Sh
 // entries whose food is already on the list, waiting for the user to confirm or cancel (one at a time)
 const pendingEntries = ref([] as PendingEntry[])
 let pendingEntryKey = 0
+
+onMounted(() => {
+    if (useUserPreferenceStore().deviceSettings.shopping_input_autocomplete) {
+        useFoodCacheStore().refresh()
+        loadUnits()
+    }
+})
 
 /**
  * add new ingredient from ingredient text input
@@ -116,7 +127,14 @@ function addIngredient(amount: number, unit: Unit | null, food: Food|FoodSimple 
  */
 function saveEntry(entry: ShoppingListEntry) {
     loading.value = true
-    useShoppingStore().createObject(entry, true).finally(() => {
+    useShoppingStore().createObject(entry, true).then(createdEntry => {
+        if (createdEntry?.food) {
+            useFoodCacheStore().addFood(createdEntry.food)
+        } else if (!createdEntry) {
+            // the food might have been deleted or merged since it was cached
+            useFoodCacheStore().refresh(true)
+        }
+    }).finally(() => {
         loading.value = false
     })
 
@@ -198,22 +216,46 @@ async function fetchUnits() {
 }
 
 /**
- * performs the API request to search for the selected input
- * @param query input to search for on the API
+ * search foods in the local cache, only asks the server if the cache is not loaded yet or does not contain a matching food
+ * @param query text entered by the user
  */
 async function search(query: string | null) {
-    loading.value = true
-    let api = new ApiApi()
+    const text = query ?? ''
 
     // units are only needed if the text starts with a number or fraction
-    if (/^\s*\p{N}/u.test(query ?? '')) {
+    if (/^\s*\p{N}/u.test(text)) {
         await loadUnits()
     }
+    const foodText = splitIngredientInput(text, units.value).food
 
-    return api.apiFoodList({query: splitIngredientInput(query ?? '', units.value).food, page: 1, pageSize: 25}).then(r => {
+    const cachedFoods = useFoodCacheStore().foods
+    if (cachedFoods) {
+        const foods = searchFoods(cachedFoods, foodText)
+        if (foods.length > 0 || foodText === '') {
+            return foods
+        }
+    }
+
+    return searchOnServer(text, foodText)
+}
+
+/**
+ * performs the API request to search for the given food
+ * @param text text entered by the user, the request is skipped if it changes in the meantime
+ * @param foodText food to search for on the API
+ */
+async function searchOnServer(text: string, foodText: string): Promise<FoodSimple[]> {
+    await new Promise(resolve => setTimeout(resolve, SERVER_SEARCH_DELAY_MS))
+    if (text !== searchText.value) {
+        return []
+    }
+
+    loading.value = true
+    return new ApiApi().apiFoodList({query: foodText, simple: 'true', page: 1, pageSize: 25}).then(r => {
         return r.results
     }).catch((err: any) => {
         useMessageStore().addError(ErrorMessageType.FETCH_ERROR, err)
+        return []
     }).finally(() => {
         loading.value = false
     })

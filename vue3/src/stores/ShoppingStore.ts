@@ -9,7 +9,8 @@ import {
     ShoppingListEntryBulk,
     ShoppingListRecipe,
     Supermarket,
-    SupermarketCategory
+    SupermarketCategory,
+    type InitOverrideFunction
 } from "@/openapi";
 import {computed, ref, shallowRef, triggerRef} from "vue";
 import {
@@ -309,7 +310,10 @@ export const useShoppingStore = defineStore(_STORE_ID, () => {
      */
     function createObject(object: ShoppingListEntry, undo: boolean) {
         const api = new ApiApi()
-        return api.apiShoppingListEntryCreate({shoppingListEntry: object}).then((r) => {
+        // only send the ID of existing foods, otherwise the server would overwrite the food with the (possibly outdated) name known to the client
+        const foodId = object.food?.id
+        const initOverrides: InitOverrideFunction = async ({init}) => foodId == undefined ? {} : {body: {...init.body, food: foodId}}
+        return api.apiShoppingListEntryCreate({shoppingListEntry: object}, initOverrides).then((r) => {
             globalEntriesMap.value.set(r.id!, r)
             updateEntriesStructure()
             if (undo) {

@@ -135,6 +135,11 @@ def test_list_filter(obj_1, obj_2, u1_s1):
     assert response['count'] == 1
 
 
+def test_list_simple(obj_1, u1_s1):
+    response = json.loads(u1_s1.get(f'{reverse(LIST_URL)}?simple=true').content)
+    assert response['results'] == [{'id': obj_1.id, 'name': obj_1.name, 'plural_name': obj_1.plural_name}]
+
+
 @pytest.mark.parametrize("arg", [
     ['a_u', 403],
     ['g1_s1', 403],

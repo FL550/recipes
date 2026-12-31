@@ -1312,6 +1312,7 @@ export interface ApiFoodListRequest {
     random?: string;
     root?: number;
     rootTree?: number;
+    simple?: string;
     tree?: number;
     updatedAt?: string;
 }
@@ -9321,6 +9322,10 @@ export class ApiApi extends runtime.BaseAPI {
 
         if (requestParameters['rootTree'] != null) {
             queryParameters['root_tree'] = requestParameters['rootTree'];
+        }
+
+        if (requestParameters['simple'] != null) {
+            queryParameters['simple'] = requestParameters['simple'];
         }
 
         if (requestParameters['tree'] != null) {

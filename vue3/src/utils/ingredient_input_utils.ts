@@ -74,9 +74,11 @@ export function foodOptionLabel(food: Pick<Food, 'name' | 'pluralName'>, text: s
 
 /**
  * check if the singular or plural name of a food contains the given text, ignoring case and diacritics
+ * @param startsWith only check the beginning of the names
  */
-export function foodMatchesText(food: Pick<Food, 'name' | 'pluralName'>, text: string): boolean {
-    return [food.name, food.pluralName].some(name => name != null && normalize(name).includes(normalize(text)))
+export function foodMatchesText(food: Pick<Food, 'name' | 'pluralName'>, text: string, startsWith: boolean = false): boolean {
+    const searchText = normalize(text)
+    return [food.name, food.pluralName].some(name => name != null && (startsWith ? normalize(name).startsWith(searchText) : normalize(name).includes(searchText)))
 }
 
 function parseFraction(text: string): number {

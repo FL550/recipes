@@ -109,6 +109,21 @@ def test_add(arg, request, sle):
         assert response['food']['id'] == sle[0].food.pk
 
 
+def test_add_with_food_id(u1_s1, sle):
+    food = sle[0].food
+    r = u1_s1.post(reverse(LIST_URL), {'food': food.id, 'amount': 1}, content_type='application/json')
+    assert r.status_code == 201
+    response = json.loads(r.content)
+    assert response['food']['id'] == food.id
+    assert response['food']['name'] == food.name
+    assert response['food']['plural_name'] == food.plural_name
+
+
+def test_add_with_unknown_food_id(u1_s1, sle):
+    r = u1_s1.post(reverse(LIST_URL), {'food': 999999999, 'amount': 1}, content_type='application/json')
+    assert r.status_code == 400
+
+
 def test_delete(u1_s1, u1_s2, sle):
     r = u1_s2.delete(reverse(DETAIL_URL, args={sle[0].id}))
     assert r.status_code == 404
