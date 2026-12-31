@@ -51,7 +51,7 @@
 <script setup lang="ts">
 
 
-import {onMounted, PropType, ref} from "vue";
+import {PropType, ref} from "vue";
 import {ApiApi, Food, FoodSimple,  ShoppingListEntry, ShoppingListRecipe, Unit} from "@/openapi";
 import {useShoppingStore} from "@/stores/ShoppingStore";
 import {useFoodCacheStore} from "@/stores/FoodCacheStore";
@@ -60,6 +60,7 @@ import Multiselect from "@vueform/multiselect";
 import {useUserPreferenceStore} from "@/stores/UserPreferenceStore";
 import {foodMatchesText, foodOptionLabel, resolveFoodInput, splitIngredientInput} from "@/utils/ingredient_input_utils";
 import {searchFoods} from "@/utils/food_cache_utils";
+import {onMounted} from "vue";
 import {findOpenEntriesForFood} from "@/utils/shopping_utils";
 import ShoppingDuplicateDialog from "@/components/dialogs/ShoppingDuplicateDialog.vue";
 
